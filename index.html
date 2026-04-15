@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Task Manager - CRUD App</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>📝 My Daily Tasks</h1>
+        
+        <!-- CREATE FORM -->
+        <div class="add-task-form">
+            <input type="text" id="taskInput" placeholder="What task do you want to add? (e.g., Buy milk)">
+            <button onclick="createTask()">➕ Add Task</button>
+        </div>
+
+        <!-- READ: Show All Tasks -->
+        <div id="taskList">
+            <p>Loading tasks... ⏳</p>
+        </div>
+    </div>
+
+    <script>
+        // This is where the MAGIC happens! (JavaScript with PERSISTENT STORAGE!)
+        
+        // Storage key for localStorage
+        const STORAGE_KEY = 'myDailyTasks';
+
+        // Step 1: Load tasks from storage when page opens
+        function loadTasks() {
+            const savedTasks = localStorage.getItem(STORAGE_KEY);
+            return savedTasks ? JSON.parse(savedTasks) : [];
+        }
+
+        // Step 2: Save tasks to storage
+        function saveTasks(tasks) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+            console.log('💾 Saved', tasks.length, 'tasks to storage');
+        }
+
+        // Initialize tasks from storage
+        let tasks = loadTasks();
+        let currentEditId = null;
+
+        // Step 3: CREATE - Add new task
+        function createTask() {
+            const input = document.getElementById('taskInput');
+            const taskText = input.value.trim();
+            
+            if (taskText === '') {
+                alert('Please type a task first! 😊');
+                return;
+            }
+
+            // Create new task object
+            const newTask = {
+                id: Date.now(), // Unique ID (like a fingerprint)
+                text: taskText,
+                completed: false,
+                createdAt: new Date().toLocaleString()
+            };
+
+            // Add to our notebook (tasks array)
+            tasks.push(newTask);
+            
+            // Save to storage
+            saveTasks(tasks);
+            
+            // Clear input
+            input.value = '';
+            
+            // Show updated list
+            displayTasks();
+            
+            console.log('✅ Created task:', newTask);
+        }
+
+        // Step 4: READ - Show all tasks
+        function displayTasks() {
+            const taskList = document.getElementById('taskList');
+            
+            if (tasks.length === 0) {
+                taskList.innerHTML = '<p>No tasks yet. Add one above! 🎉</p>';
+                return;
+            }
+
+            // Create HTML for each task
+            let html = '';
+            tasks.forEach(task => {
+                html += `
+                    <div class="task-item ${task.completed ? 'completed' : ''}" id="task-${task.id}">
+                        <div class="task-content">
+                            <input type="checkbox" ${task.completed ? 'checked' : ''} 
+                                   onchange="toggleComplete(${task.id})">
+                            <span class="task-text">${task.text}</span>
+                            <small class="task-date">${task.createdAt}</small>
+                        </div>
+                        <div class="task-actions">
+                            <button onclick="editTask(${task.id})" class="edit-btn">✏️ Edit</button>
+                            <button onclick="deleteTask(${task.id})" class="delete-btn">🗑️ Delete</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            taskList.innerHTML = html;
+        }
+
+        // Step 5: UPDATE - Toggle complete/incomplete
+        function toggleComplete(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                saveTasks(tasks); // Save after update
+                displayTasks();
+                console.log('🔄 Updated task:', task);
+            }
+        }
+
+        // Step 6: UPDATE - Edit task text
+        function editTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+
+            const newText = prompt('Edit task:', task.text);
+            if (newText !== null && newText.trim() !== '') {
+                task.text = newText.trim();
+                saveTasks(tasks); // Save after edit
+                displayTasks();
+                console.log('✏️ Edited task:', task);
+            }
+        }
+
+        // Step 7: DELETE - Remove task
+        function deleteTask(id) {
+            if (confirm('Are you sure you want to delete this task? 😢')) {
+                tasks = tasks.filter(t => t.id !== id);
+                saveTasks(tasks); // Save after delete
+                displayTasks();
+                console.log('🗑️ Deleted task with ID:', id);
+            }
+        }
+
+        // Bonus: Press ENTER to add task
+        document.getElementById('taskInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                createTask();
+            }
+        });
+
+        // Load and display tasks when page opens
+        displayTasks();
+        
+        console.log('🚀 Task Manager loaded with', tasks.length, 'saved tasks!');
+    </script>
+</body>
+</html>
